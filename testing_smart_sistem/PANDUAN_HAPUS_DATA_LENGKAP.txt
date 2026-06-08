@@ -1,0 +1,84 @@
+=============================================================================
+PANDUAN LENGKAP KEAMANAN PENGHAPUSAN & KETERHUBUNGAN DATA KPT SMART SISTEM
+Panduan ini dirancang untuk memastikan Anda memahami alur Machine Learning (ML)
+sebelum melakukan penghapusan data untuk uji coba atau persiapan akhir.
+=============================================================================
+
+Aplikasi ini menggunakan sistem "Hybrid Database" yang artinya data terbagi ke dua wadah besar:
+1. MySQL (Via phpMyAdmin / XAMPP) - Khusus untuk data statis identitas (KTP Koperasi).
+2. MongoDB (Via MongoDB Compass) - Khusus untuk data transaksi yang mengalir deras dan "Otak AI".
+
+AI/Machine Learning (ML_Engine) yang ada di aplikasi ini membaca perilaku nyata (transaksi) dari tabel-tabel tertentu untuk memberikan skor loyalitas, prediksi churn (anggota yang berisiko keluar), hingga deteksi penipuan/fraud. Memutus salah satu mata rantai ini dapat menyebabkan AI tidak dapat bekerja.
+
+Berikut adalah rincian detail setiap tabel data dan KETERHUBUNGANNYA:
+
+-----------------------------------------------------------------------------
+KATEGORI 1: "SANGAT FATAL JIKA DIHAPUS" (FONDASI UTAMA)
+Status Aman: ❌ TIDAK BOLEH DIHAPUS (Atau ML Akan Rusak / Amnesia Total)
+-----------------------------------------------------------------------------
+1. Tabel "anggota" (MySQL)
+   - Penjelasan: Ini adalah master data orang/anggota. 
+   - Keterhubungan: Saat anggota melakukan Transaksi di Buku Kas, AI di MongoDB akan menyimpan "NAMA" dan "ID" yang berpatokan penuh pada tabel ini.
+   - Bahaya Penghapusan: Jika Anda hapus, AI akan kehilangan "Subjek". Transaksi yang tadinya milik "Budi" menjadi data hantu (Ghost Data). Prediksi Churn, Recommendation, dan Loyalty Tier AI otomatis langsung hancur karena algoritma gagal menemukan identitas pelakunya.
+
+2. Koleksi "SystemSettings" (MongoDB)
+   - Penjelasan: Mengandung konfigurasi utama logo Kop Surat PDF, persentase SHU (Jasa Modal 20%, Dana Sosial 10%, dll).
+   - Bahaya Penghapusan: Mengakibatkan fungsi Download PDF error/blank, dan halaman "Smart Bagi Hasil" tidak akan mengerti formula rumusnya.
+
+-----------------------------------------------------------------------------
+KATEGORI 2: "DATA TRANSAKSI ML" (MAKANAN UTAMA KECERDASAN BUATAN)
+Status Aman: ⚠️ HANYA BOLEH DIHAPUS JIKA INGIN MERESET TOTAL INGATAN AI
+-----------------------------------------------------------------------------
+ML Engine menggunakan Algoritma RFM (Recency, Frequency, Monetary). AI mengintip 2 tabel ini untuk belajar:
+
+1. Koleksi "transactions" (MongoDB) - Buku Kas Utama
+   - Penjelasan: Menyimpan alur Kas Debit/Kredit (Pemasukan/Pengeluaran kas global).
+   - Hubungan dengan ML: AI membaca **Frequency** (Seberapa sering orang menabung/transaksi) dan menghitung nilai transaksi untuk memprediksi "Anomaly/Fraud".
+   - Jika dihapus: Saldo global reset menjadi Rp 0.
+
+2. Koleksi "savings" (MongoDB) - Simpanan Wajib/Sukarela
+   - Penjelasan: Rincian tabungan tiap orang.
+   - Hubungan dengan ML: AI membaca **Monetary** (Kekayaan) anggota dari sini untuk menentukan apakah dia masuk Loyalty Tier PLATINUM, GOLD, atau SILVER.
+   - Jika dihapus: Tidak akan ada lagi anggota yang berpredikat Platinum di Dashboard karena saldo dinilai nol.
+
+3. Koleksi "MLKnowledge" (MongoDB) - Otak Penyimpanan Pola AI
+   - Penjelasan: Merupakan wadah tempat AI menyimpan parameter bobot (weight), klaster anggota, dari hasil pembelajaran transaksinya.
+
+-----------------------------------------------------------------------------
+KATEGORI 3: "ZONA KUNING - AMAN DARI AI TAPI BERDAMPAK KE MATEMATIKA SHU"
+Status Aman: ✅ AMAN BAGI AI / ⚠️ BERPENGARUH KE LABA BERSIH
+-----------------------------------------------------------------------------
+Koleksi ini TIDAK dipakai oleh algoritma Machine Learning. Jadi aman dari sisi kecerdasan buatan. Tapi dipakai oleh Akuntansi.
+
+1. Koleksi "sales" (MongoDB) - Data Penjualan Toko Koperasi
+2. Koleksi "expenses" (MongoDB) - Belanja Operasional (Bayar listrik, dsb)
+   - Penjelasan: Mencatat pendapatan nyata dan kerugian operasional.
+   - Hubungan: Data `sales` dan `expenses` dipakai oleh sistem untuk mengetahui BERAPA KEUNTUNGAN BULAN/TAHUN INI yang akhirnya akan dibagikan sebagai SHU (Sisa Hasil Usaha) ke anggota.
+   - Jika dihapus: Anda tidak akan punya uang keuntungan untuk dibagikan otomatis ke parameter SHU (Untung akan terlihat Rp 0 atau Rugi).
+
+-----------------------------------------------------------------------------
+KATEGORI 4: "SANGAT AMAN" (BEBAS DIHAPUS 100%)
+Status Aman: ✅ AMAN (Anda Bisa Tes Menghapusnya Secara Manual Lewat Compass)
+-----------------------------------------------------------------------------
+1. Koleksi "chathistories" (MongoDB)
+   - Penjelasan: Riwayat pertanyaan Anda mengetik ke robot AI (MAIA) di terminal Chat.
+   - Jika dihapus: Sama seperti fitur "Clear Chat" pada WhatsApp. History riwayat jawaban menghilang, bebas disapu bersih.
+
+2. Koleksi "agunans" (MongoDB)
+   - Penjelasan: Catatan hutang/aset. AI tidak dilabel untuk membaca tabel ini sebagai prioritas utamanya. Aman dihapus untuk mengosongkan data pinjaman/piutang tanpa mengenai kesehatan sistem prediktif.
+
+3. Kategori Tag: "salescategories", "OpExpenseCategory", "PurchaseCategory" (MongoDB)
+   - Penjelasan: Hanya sekadar tulisan "Label" untuk Dropdown saat pengisian form.
+
+=============================================================================
+CARA KERJA (ALUR BELAJAR) SMART SISTEM KETIKA DATA KOSONG
+=============================================================================
+Apabila Anda menekan tombol RESET menggunakan script `node clear_application_data.js` (Sangat disarankan ketimbang hapus manual), inilah yang terjadi pada sistem Kecerdasan Buatan (AI) Anda:
+
+1. **Amnesia Disengaja:** Seluruh transaksi (Kas, Tabungan) dan Rekaman Pola Belajar AI (MLKnowledge) dihancurkan agar ia kembali memproses seperti bayi yang baru lahir, namun "Subjek Manusia"-nya (Data Anggota MySQL) maupun Kop Surat dan Label Kategori tetap dibiarkan utuh.
+2. **First Input (Input Awal Pancingan):** Saat sistem dalam posisi kosong (transaksi Rp 0), status Prediksi Anggota di MLDashboard akan tampil "Unknown" atau "Bronze". Kenapa? Karena data transaksi kurang dari ambang batas minimum.
+3. **Data Threshold:** Masukkanlah 3 - 5 catatan Buku Kas untuk anggota yang acak.
+4. **Learning Trigger:** Backend node.js (melalui `ml_engine_enhanced.js`) setiap ada transaksi yang masuk, otomatis akan "Diam-diam" di belakang layar menjalankan fungsi matematika Logistic Regression. Ini memperbarui Bobot loyalitas yang baru dan mengubah predikat yang tadinya "Unknown" menjadi mulai terbentuknya sebuah Prediksi (Silver/Platinum/Aman, tergantung besarnya nominal yang Anda tes).
+
+> KESIMPULAN:
+Gunakan file `server/clear_application_data.js` via terminal saat ingin menyapu bersih data transaksi + merefresh otak AI untuk demo, dengan rasa aman karena data Konfigurasi (Anggota, Logo) tidak akan hilang dari database.

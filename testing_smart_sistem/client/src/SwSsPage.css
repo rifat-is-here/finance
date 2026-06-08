@@ -1,0 +1,279 @@
+/* Filter & Search Styles */
+
+.filter-group {
+    display: flex;
+    gap: 15px;
+}
+
+.filter-select {
+    background: #333;
+    color: white;
+    border: 1px solid #555;
+    padding: 8px 12px;
+    border-radius: 8px;
+    font-size: 0.95rem;
+    cursor: pointer;
+    min-width: 120px;
+}
+
+.filter-select option {
+    background: #1e1e1e;
+    color: white;
+}
+
+.filter-select:hover {
+    border-color: #00c6ff;
+}
+
+.search-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 20px;
+    background: rgba(0,0,0,0.2);
+    padding: 15px;
+    border-radius: 12px;
+    border: 1px solid rgba(255,255,255,0.05);
+}
+
+.full-width {
+    width: 60%;
+}
+
+.result-badge {
+    color: #aaa;
+    font-weight: bold;
+    font-size: 0.9rem;
+    background: rgba(255,255,255,0.05);
+    padding: 6px 12px;
+    border-radius: 20px;
+}
+
+/* Rest of the CSS remains... */
+
+.swss-panel {
+    animation: fadeIn 0.4s ease;
+}
+
+.swss-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 25px;
+    border-bottom: 1px solid rgba(255,255,255,0.1);
+    padding-bottom: 15px;
+}
+
+.swss-header h2 {
+    margin: 0;
+    background: linear-gradient(90deg, #fff, #bbb);
+    background-clip: text;
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+}
+
+.stats-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 20px;
+    margin-bottom: 30px;
+}
+
+.stat-card {
+    background: rgba(0,0,0,0.3);
+    padding: 20px;
+    border-radius: 12px;
+    border: 1px solid rgba(255,255,255,0.05);
+    text-align: center;
+}
+
+.stat-card .label {
+    display: block;
+    color: #888;
+    margin-bottom: 5px;
+    font-size: 0.9rem;
+}
+
+.stat-card .value {
+    font-size: 1.8rem;
+    font-weight: bold;
+    font-family: 'Roboto Mono', monospace;
+}
+
+.sw-color { color: #00e676; }
+.ss-color { color: #29b6f6; }
+.total-color { color: #ffd700; }
+.sw-text { color: #00e676 !important; }
+.ss-text { color: #29b6f6 !important; }
+.total-text { color: #c4a000 !important; font-weight: bold; }
+
+/* Excel Table Style */
+.excel-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.95rem;
+}
+
+.excel-table th {
+    background: rgba(255,255,255,0.1);
+    color: #ddd;
+    padding: 12px;
+    text-align: center;
+    border: 1px solid rgba(255,255,255,0.1);
+}
+
+.excel-table td {
+    border: 1px solid rgba(255,255,255,0.05);
+    padding: 10px 15px;
+    color: #ccc;
+}
+
+.excel-table .amount {
+    text-align: right;
+    font-family: 'Roboto Mono', monospace;
+}
+
+/* Rows Background Alternating */
+.active-month {
+    background: rgba(255,255,255,0.02);
+}
+
+.active-month:hover {
+    background: rgba(255,255,255,0.05);
+}
+
+.empty-month td {
+    color: #555; /* Dim color for months with no data */
+}
+
+.grand-total-row {
+    background: rgba(0,0,0,0.5);
+    font-weight: bold;
+    border-top: 2px solid #555;
+}
+
+.grand-total-row td {
+    padding: 15px;
+    color: white;
+}
+
+.year-select {
+    padding: 8px 16px;
+    border-radius: 8px;
+    background: #222;
+    color: white;
+    border: 1px solid #555;
+    font-size: 1rem;
+    cursor: pointer;
+}
+
+.detail-btn-small {
+    background: rgba(255,255,255,0.1);
+    border: none;
+    color: #aaa;
+    font-size: 0.8rem;
+    padding: 4px 8px;
+    border-radius: 4px;
+    cursor: pointer;
+}
+.detail-btn-small:hover {
+    background: white;
+    color: black;
+}
+
+/* Updated SwSs Page Styles - Additions */
+
+.smart-search-box {
+    position: relative;
+    /* width value removed to allow full-width class override */
+}
+
+.smart-search-box input {
+    width: 100%;
+    padding: 10px 35px 10px 40px;
+    border-radius: 20px;
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    background: rgba(0, 0, 0, 0.3);
+    color: white;
+    font-size: 0.95rem;
+    transition: all 0.3s;
+}
+
+.smart-search-box input:focus {
+    background: rgba(0, 0, 0, 0.5);
+    border-color: #00c6ff;
+    box-shadow: 0 0 10px rgba(0, 198, 255, 0.2);
+}
+
+.clear-btn {
+    position: absolute;
+    right: 10px;
+    top: 50%;
+    transform: translateY(-50%);
+    background: none;
+    border: none;
+    color: #aaa;
+    cursor: pointer;
+    font-size: 0.8rem;
+}
+.clear-btn:hover { color: white; }
+
+.compact-stats {
+    grid-template-columns: repeat(3, 1fr);
+    margin-bottom: 20px;
+}
+
+.detailed-table {
+    font-size: 0.95rem;
+}
+
+.detailed-table th {
+    background: #222;
+    position: sticky;
+    top: 0;
+    z-index: 10;
+}
+
+.data-row:hover td {
+    background: rgba(255, 255, 255, 0.03);
+}
+
+.clickable-cell {
+    cursor: pointer;
+    color: #ddd;
+    transition: color 0.2s;
+}
+
+.clickable-cell:hover {
+    color: #00c6ff;
+    background: rgba(0, 198, 255, 0.05);
+}
+
+.mini-id {
+    font-size: 0.75em;
+    color: #666;
+    font-family: 'Roboto Mono';
+}
+
+/* Inline Edit Input */
+.inline-input {
+    background: #333;
+    border: 1px solid #00c6ff;
+    color: white;
+    padding: 4px 8px;
+    border-radius: 4px;
+    width: 90%;
+    font-size: 0.9rem;
+    font-family: inherit;
+}
+
+.badge-type {
+    padding: 2px 6px;
+    border-radius: 4px;
+    font-size: 0.8rem;
+    font-weight: bold;
+    display: inline-block;
+}
+.badge-type.wajib { background: rgba(0, 200, 83, 0.15); color: #00e676; border: 1px solid rgba(0, 200, 83, 0.3); }
+.badge-type.sukarela { background: rgba(41, 182, 246, 0.15); color: #29b6f6; border: 1px solid rgba(41, 182, 246, 0.3); }
+.badge-type.pokok { background: rgba(255, 215, 0, 0.15); color: #ffd700; border: 1px solid rgba(255, 215, 0, 0.3); }

@@ -1,0 +1,86 @@
+=============================================================================
+DAFTAR PEMETAAN HALAMAN (PAGES) & DATABASE PADA KPT SMART SISTEM
+Serta Panduan Keamanan Penghapusan Data Terhadap "Smart System" (AI/ML)
+=============================================================================
+
+Sistem aplikasi KPT Maju Sejahtera ini menggunakan arsitektur Hybrid, terbagi antara MySQL (untuk relasi kuat master identitas) dan MongoDB (untuk ledakan data transaksi & riwayat pembelajaran cepat AI).
+
+Berikut adalah daftar lokasi database, halaman yang memakai, serta mana dari mereka yang aman (safe-to-delete) tanpa mengganggu logika berpikir model Kecerdasan Buatan (Machine Learning).
+
+-----------------------------------------------------------------------------
+1. DATABASE MYSQL (Via XAMPP / dbPool)
+-----------------------------------------------------------------------------
+• Tabel yang Digunakan: `members`
+• Halaman/Menu yang Terpengaruh: 
+  - Data Anggota (MemberData / Kartu Anggota)
+  - Dropdown/Pilihan nama "Member ID" di seluruh form aplikasi.
+  
+> STATUS AMAN DIHAPUS: ❌ TIDAK AMAN
+  Alasan: Jika dihapus total, "Smart System" (Machine Learning) tidak memiliki subjek (orang) untuk dikategorikan. ML dan rekomendasi AI (K-Means/Regresi) bergantung penuh pada ID dari tabel anggota ini untuk mengenali siapa anggota yang aktif, berisiko churn (malas), atau memiliki level Gold/Silver. Jika ingin uji coba menghapus, sisakan setidaknya beberapa data anggota original.
+
+
+-----------------------------------------------------------------------------
+2. DATABASE MONGODB (Via MongoDB Compass / Mongoose)
+-----------------------------------------------------------------------------
+Database dokumen ini menampung banyak koleksi (Collection). 
+
+A. Koleksi `transactions` (Buku Kas Harian)
+   • Halaman Terkait: Buku Kas Utama, Pemicu perhitungan ML Dashboard.
+   > STATUS AMAN DIHAPUS: ❌ SANGAT TIDAK AMAN
+     Alasan: Buku Kas adalah "Makanan Utama" dan satu-satunya dasar pijakan ingatan/bobot metrik *machine learning*. Algoritma mengambil variabel RFM (Recency/Kapan terakhir deposit, Frequency/Seberapa sering bertransaksi, Monetary/Berapa duit yang masuk) dari koleksi ini. Dihapus = AI Anda langsung hilang ingatan / reset nol (grafik ML Dashboard akan blank/error).
+
+B. Koleksi `savings` (Riwayat Simpanan Pokok/Wajib/Sukarela)
+   • Halaman Terkait: Simpanan Anggota, Matriks Saldo.
+   > STATUS AMAN DIHAPUS: ⚠️ HATI-HATI
+     Alasan: Sebagian parameter perhitungan AI / Z-Score Anomaly terkadang menyandar pada total saldo agregat di sini. Sebaiknya jangan dihapus jika ingin tampilan evaluasi kekuatan koperasi tetap utuh.
+
+C. Koleksi `chathistories` (Riwayat Obrolan Chat)
+   • Halaman Terkait: Pop-up Tanya MAIA (Fuzzy/AI Search).
+   > STATUS AMAN DIHAPUS: ✅ SANGAT AMAN
+     Alasan: Ini murni riwayat chat generatif saja. Menghapus tabel ini berefek layaknya "Clear Chat". Sistem analitik matematis ML K-Means tidak membacanya sama sekali.
+
+D. Koleksi `sales` (Penjualan Koperasi) & `expenses` (Operasional/Belanja)
+   • Halaman Terkait: Halaman Penjualan, Pembelian Barang, Operasional Kas Kasir.
+   > STATUS AMAN DIHAPUS: ✅ AMAN (Terhadap ML) tapi ⚠️ HATI-HATI (Terhadap Akuntansi)
+     Alasan: Data ini hanya sekeliling manajemen unit usaha, sehingga sangat aman jika Anda hapus karena TIDAK merusak algoritma AI/Machine Learning. NAMUN, menghapusnya akan membuat layar "Smart Bagi Hasil" (SHU) menjadi tidak menemukan saldo Sisa Hasil Usaha/laba kotor untuk dibagikan ke anggota di akhir tahun. 
+
+E. Koleksi `agunans` (Aset Cicilan Hutang/Pinjaman)
+   • Halaman Terkait: Aset & Piutang Anggota.
+   > STATUS AMAN DIHAPUS: ✅ AMAN
+     Alasan: AI saat ini belum menjadikan tagihan hutang sebagai prioritas utama kalkulasi bobot clustering layaknya buku kas. Menghapusnya tidak berdampak sistematis ke logika *Smart System*.
+
+F. Koleksi `systemsettings` (Pengaturan Dasar Konfigurasi Keuangan)
+   • Halaman Terkait: Kop Surat Laporan PDF, Sistem Konfigurasi Persentase SHU.
+   > STATUS AMAN DIHAPUS: ❌ TIDAK AMAN
+     Alasan: Variabel seperti '% Jasa Modal' dan logo kop base64 tersimpan di sini. Menghapusnya akan memicu kemungkinan error "Undefined" ketika Anda akan download PDF (mengganggu testing) atau kalkulasi akhir.
+
+G. Koleksi Kategori (`salescategories`, `opexpensecategories`, dll)
+   • Halaman Terkait: Modifikasi dropdown kategori produk/tipe barang waktu diinput.
+   > STATUS AMAN DIHAPUS: ✅ AMAN
+     Alasan: Hanya label pemanis frontend (Autofill text). Menghapus isinya murni aman.
+
+
+=============================================================================
+KESIMPULAN: CARA TESTING YANG BENAR TANPA MERUSAK KECERDASAN BUATAN
+=============================================================================
+Jika tujuan Anda sekarang adalah: "Membersihkan data agar interface terlihat rapi, tetapi ingin memastikan grafik MLDashboard dan rekomendasi AI tetap berjalan secara utuh":
+1. JANGAN hapus isi tabel `members` pada phpMyAdmin (MySQL).
+2. JANGAN hapus isi koleksi `transactions` di dalam MongoDB Compass.
+3. Anda BEBAS menghapus isi koleksi history chat (`chathistories`), `sales`, `expenses` atau `agunans` sesuka hati secara manual untuk menguji halaman-halaman tersebut secara kosong.
+
+=============================================================================
+MIGRASI FINAL (CARA MENGOSONGKAN SEMUA DATA DENGAN AMAN UNTUK DATA KPT ASLI)
+=============================================================================
+Jika sesi pengujian/testing oleh Dosen *sudah selesai 100%*, dan Anda ingin "me-reset" atau mengosongkan seluruh sistem agar siap merangkul data KPT yang benar-benar asli (Fresh Start), ikuti cara otomatis nan aman ini:
+
+Bantuan Script Pembersih:
+Sistem Anda sudah dibekali sebuah File Script khusus di dalam folder server (`server/clear_application_data.js`). Script ini bertugas "Membakar habis seluruh history transaksi, mengosongkan ML, dan mereset nomor anggota dari 0" TANPA merusak pengaturan hak cipta (System Settings) / Kategori tabel master Anda.
+
+Cara Eksekusi:
+1. Buka Terminal/CMD Anda.
+2. Arahkan direktori terminal agar masuk ke dalam folder server:
+   > cd d:\testing_smart_sistem\testing_smart_sistem\server
+3. Jalankan perintah pembersihan ini:
+   > node clear_application_data.js
+4. (Tunggu beberapa detik). Terminal akan memberikan ceklis sukses (✅).
+5. Selesai! Kini aplikasi *Smart Sistem* secara utuh telah kembali ke wujud aslinya (Kosong, bersih, tanpa data anggota/transaksi palsu), namun layout kop surat PDF dan tag kategori tetap sehat. Anda bisa langsung menata data real KPT dari awal.

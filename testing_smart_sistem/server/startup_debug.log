@@ -1,0 +1,9 @@
+--- STARTUP LOG 2026-05-31T15:02:41.539Z ---
+🚀 Process started
+📡 Connecting to MySQL...
+✅ MySQL Pool Created
+⏩ Proceeding to server startup...
+📡 Attempting to start server on port 4000...
+✅ Server successfully bound to port 4000
+✅ MongoDB Connected
+✅ ML Engine initialization completed (async)

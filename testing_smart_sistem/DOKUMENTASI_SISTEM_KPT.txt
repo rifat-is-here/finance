@@ -1,0 +1,797 @@
+================================================================================
+       DOKUMENTASI LENGKAP KPT SMART SYSTEM
+       Koperasi Produksi Ternak (KPT) Maju Sejahtera
+       Integrated Smart System
+================================================================================
+
+STACK TEKNOLOGI:
+  - Frontend  : React.js (Vite) -- http://localhost:5173
+  - Backend   : Node.js + Express -- http://localhost:4000
+  - Database 1: MongoDB (transaksi, simpanan, agunan, penjualan, pengeluaran)
+  - Database 2: MySQL -- database "kpt_cooperative" (anggota & master data)
+  - AI Engine : MAIA (via OpenAI-compatible API, model: maia/gemini-2.5-flash)
+
+================================================================================
+DAFTAR HALAMAN SISTEM
+================================================================================
+
+  Tab              | Halaman                   | File
+  -----------------+---------------------------+-----------------------------
+  Dashboard        | Smart Financial Dashboard | App.jsx
+  Buku Kas         | Buku Kas Harian           | BukuKasPage.jsx
+  Cari Atribut     | Category Search           | CategorySearchPage.jsx
+  Rekap Bulanan    | Rekap Kas Bulanan         | MonthlyKasRecap.jsx
+  Members          | Data Anggota              | MemberData.jsx
+  Cetak Kartu      | Kartu Anggota             | MemberCardPage.jsx
+  Simpanan         | Log Simpanan (SW & SS)    | SwSsPage.jsx
+  Agunan           | Manajemen Agunan          | AssetsPage.jsx
+  Penjualan        | Penjualan Unit Usaha      | SalesPage.jsx
+  Belanja          | Pembelian/Stok            | PurchasePage.jsx
+  Biaya            | Biaya Operasional         | OperationalExpensePage.jsx
+  PHU              | Perhitungan Hasil Usaha   | PhuPage.jsx
+  Rincian PHU      | Daftar PHU per Bulan      | PhuListPage.jsx
+  List SHU         | Daftar SHU                | ShuListPage.jsx
+  Smart Bagi Hasil | Kalkulasi SHU Otomatis    | SmartBagiHasil.jsx
+  ML               | Machine Learning Dashboard| MLDashboard.jsx
+  Pengaturan Kop   | Header Settings           | HeaderSettingsPage.jsx
+  Master           | Master Data (referensi)   | MasterManagement.jsx
+  Piutang          | Manajemen Piutang         | PiutangPage.jsx
+
+================================================================================
+1. DASHBOARD -- Smart Financial Dashboard
+================================================================================
+
+TUPOKSI (Tugas Pokok & Fungsi):
+  Dashboard utama sistem yang berfungsi sebagai pusat kendali finansial
+  koperasi secara real-time.
+
+Tugas Pokok:
+  1. Menampilkan Health Score koperasi (0-100) dalam bentuk gauge animasi
+  2. Merangkum 4 metrik utama keuangan:
+       - Total Simpanan seluruh anggota
+       - Total Pendapatan (penjualan + pendapatan lain)
+       - Total Pengeluaran
+       - Net Economic Surplus (SHU bersih)
+  3. Menyediakan tombol AI Financial Analysis -- memanggil MAIA AI untuk
+     memberikan laporan analitik mendalam
+  4. Menampilkan insight Machine Learning (klasterisasi anggota, deteksi
+     risiko churn)
+  5. Mendukung pencarian transaksi secara global (debounce 300ms)
+
+Proses Alur:
+  Mount --> fetchInitialData()
+    ├── fetchTransactions()    --> GET /api/transactions  (MongoDB)
+    └── fetchGlobalHealth()    --> GET /api/calculator/ratios (computed)
+            ↑ fallback --> GET /api/phu/calculate
+                           GET /api/all-savings-report
+
+HUBUNGAN DATABASE:
+  MongoDB -- Collection: "transactions"
+  ┌─────────────────┬────────────┬──────────────────────────────────────────┐
+  │ Field           │ Tipe       │ Keterangan                               │
+  ├─────────────────┼────────────┼──────────────────────────────────────────┤
+  │ _id             │ ObjectId   │ Primary key                              │
+  │ seq             │ Number     │ Nomor urut baris                         │
+  │ date            │ String     │ Tanggal (format: YYYY-MM-DD)             │
+  │ description     │ String     │ Uraian transaksi                         │
+  │ debit           │ Number     │ Uang masuk (Rp)                          │
+  │ credit          │ Number     │ Uang keluar (Rp)                         │
+  │ balance         │ Number     │ Saldo berjalan (auto-sinkron)            │
+  │ memberId        │ String     │ ID anggota terkait (opsional)            │
+  │ categories      │ [String]   │ Atribut: Simpan/Hutang/Belanja/dst       │
+  └─────────────────┴────────────┴──────────────────────────────────────────┘
+
+  MongoDB -- Collection: "savings" (untuk total simpanan)
+  ┌─────────────────┬────────────┬──────────────────────────────────────────┐
+  │ memberId        │ String     │ ID anggota                               │
+  │ amount          │ Number     │ Nominal simpanan                         │
+  │ type            │ String     │ pokok / wajib / sukarela                 │
+  └─────────────────┴────────────┴──────────────────────────────────────────┘
+
+================================================================================
+2. BUKU KAS HARIAN -- BukuKasPage.jsx
+================================================================================
+
+TUPOKSI:
+  Halaman pencatatan buku kas harian koperasi -- merupakan inti jurnal
+  keuangan utama sistem.
+
+Tugas Pokok:
+  1. Menampilkan seluruh transaksi kas koperasi (urut berdasarkan seq)
+  2. Filter berdasarkan: Tahun, Bulan, Kategori, dan Kata Kunci pencarian
+  3. Tambah Transaksi Baru via tombol FAB (tombol plus):
+       - Menentukan Nomor Urut (jika diisi akan menggeser nomor yang ada)
+       - Input tanggal, keterangan, debit/kredit, ID anggota (opsional),
+         atribut kategori
+       - Deteksi duplikat otomatis (tanggal + keterangan + nominal sama = ditolak)
+  4. Edit Transaksi via klik kanan --> balance otomatis dihitung ulang
+  5. Hapus Transaksi --> sequence diperbaiki + saldo disinkronkan ulang
+  6. Tukar Debit/Kredit (koreksi input terbalik)
+  7. Duplicate transaksi untuk input yang mirip
+  8. Export PDF buku kas per periode (dengan kop surat resmi KPT)
+  9. Tanya AI (MAIA) via tekan Enter di kolom pencarian
+
+Proses Sinkronisasi Saldo (PENTING):
+  Setiap kali transaksi ditambah/edit/hapus:
+    syncBalances() dipanggil di server:
+      --> Ambil SEMUA transaksi (urut seq ASC)
+      --> Hitung saldo berjalan: saldo += debit - credit
+      --> Simpan ulang ke setiap dokumen MongoDB
+
+HUBUNGAN DATABASE:
+  MongoDB -- Collection: "transactions"
+
+  Operasi CRUD:
+  ┌──────────┬───────────────────────────────┬──────────────────────────────┐
+  │ Operasi  │ Endpoint API                  │ Keterangan                   │
+  ├──────────┼───────────────────────────────┼──────────────────────────────┤
+  │ Baca     │ GET /api/transactions         │ Semua transaksi, sort by seq │
+  │ Tambah   │ POST /api/transactions        │ Cek duplikat + shift seq     │
+  │ Edit     │ PUT /api/transactions/:id     │ Lalu syncBalances()          │
+  │ Hapus    │ DELETE /api/transactions/:id  │ repairSequence()+syncBalance()│
+  └──────────┴───────────────────────────────┴──────────────────────────────┘
+
+  Atribut Kategori yang tersedia (multi-select):
+  Simpan, Hutang, Belanja, Penjualan, Biaya, Piutang, Cek, Lainnya
+
+================================================================================
+3. CARI ATRIBUT -- CategorySearchPage.jsx
+================================================================================
+
+TUPOKSI:
+  Halaman pencarian/filter lintas kolom dan atribut pada data buku kas.
+
+Tugas Pokok:
+  1. Mencari transaksi berdasarkan kombinasi atribut kategori
+  2. Menampilkan hasil yang difilter secara cepat (client-side)
+  3. Memberikan gambaran jumlah transaksi per kategori
+
+HUBUNGAN DATABASE:
+  MongoDB -- Collection: "transactions" (field "categories")
+  Tidak ada operasi tulis langsung.
+
+================================================================================
+4. REKAP BULANAN -- MonthlyKasRecap.jsx
+================================================================================
+
+TUPOKSI:
+  Menyajikan ringkasan kas per bulan dalam bentuk tabel rekap tahunan.
+
+Tugas Pokok:
+  1. Menghitung total debit, kredit, dan saldo akhir per bulan dalam satu tahun
+  2. Menampilkan dalam format tabel 12 bulan
+  3. Export ke PDF laporan rekap tahunan
+
+Proses:
+  GET /api/transactions
+    --> Filter per tahun
+    --> Group by bulan (ambil 2 digit dari date[5..6])
+    --> Hitung total debit/kredit setiap bulan
+    --> Tampilkan tabel
+
+HUBUNGAN DATABASE:
+  MongoDB -- Collection: "transactions"
+  Query: Ambil semua, filter date.startsWith(year), group by bulan
+
+================================================================================
+5. DATA ANGGOTA -- MemberData.jsx
+================================================================================
+
+TUPOKSI:
+  Halaman manajemen database keanggotaan koperasi -- CRUD data anggota.
+
+Tugas Pokok:
+  1. Tampilkan daftar anggota dengan nomor ID yang dibangkitkan otomatis
+  2. Registrasi anggota baru:
+       - Pilih klasifikasi: Jabatan, Kelompok, Wilayah, Tempat Tinggal
+       - ID dibangkitkan otomatis:
+         {KodeJabatan}{KodeKelompok}{KodeWilayah}{KodeTempat}{NomorUrut}
+         Contoh: "0101020300006" (11 digit)
+  3. Edit data anggota via klik kanan --> Edit
+  4. Hapus anggota (hard delete dari MySQL)
+  5. Import massal dari Excel (.xlsx):
+       Mapping kolom: Nama, NIK, No HP, Alamat, Kode-kode
+  6. Export PDF Daftar Anggota (dengan kop surat resmi)
+  7. Lihat Detail & ML setiap anggota (popup MemberDetail)
+  8. Cetak Kartu Anggota -- navigasi ke tab "membercard"
+  9. Pencarian real-time ke semua kolom
+
+Proses Generate ID Anggota:
+  User pilih: Jabatan=01, Kelompok=01, Wilayah=02, Tempat=03
+    --> POST /api/members/check-sequence
+    --> Server: SELECT MAX(nomor_urut) WHERE kode-kode = pilihan
+    --> Misal hasil = 5, maka nomor_urut = 6 --> format "006"
+    --> ID Preview: "01010203" + "006" = "01010203006"
+
+HUBUNGAN DATABASE:
+  MySQL -- Database: "kpt_cooperative"
+
+  Tabel: "anggota" (tabel utama anggota)
+  ┌─────────────────────────┬───────────────┬──────────────────────────────┐
+  │ Kolom                   │ Tipe          │ Keterangan                   │
+  ├─────────────────────────┼───────────────┼──────────────────────────────┤
+  │ id                      │ INT AI        │ Primary key MySQL            │
+  │ nomor_anggota_string    │ VARCHAR       │ ID unik gabungan (11 karakter)│
+  │ kode_jabatan            │ VARCHAR(2)    │ FK --> master_jabatan.kode   │
+  │ kode_kelompok           │ VARCHAR(2)    │ FK --> master_kelompok.kode  │
+  │ kode_wilayah            │ VARCHAR(2)    │ FK --> master_wilayah.kode   │
+  │ kode_tempat_tinggal     │ VARCHAR(2)    │ FK --> master_tempat_tinggal │
+  │ nomor_urut              │ INT           │ Nomor urut dalam kombinasi   │
+  │ nama_lengkap            │ VARCHAR       │ Nama lengkap anggota         │
+  │ nik                     │ VARCHAR(16)   │ Nomor KTP                    │
+  │ nomor_telepon           │ VARCHAR       │ No HP/WhatsApp               │
+  │ alamat                  │ TEXT          │ Alamat domisili              │
+  └─────────────────────────┴───────────────┴──────────────────────────────┘
+
+  Query JOIN yang digunakan (GET /api/members):
+  ┌──────────────────────────────────────────────────────────────────────────┐
+  │ SELECT a.*,                                                              │
+  │        j.nama_jabatan,                                                   │
+  │        k.nama_kelompok,                                                  │
+  │        w.nama_wilayah,                                                   │
+  │        t.nama_tempat                                                     │
+  │ FROM anggota a                                                           │
+  │ LEFT JOIN master_jabatan j ON a.kode_jabatan = j.kode                   │
+  │ LEFT JOIN master_kelompok k ON a.kode_kelompok = k.kode                 │
+  │ LEFT JOIN master_wilayah w ON a.kode_wilayah = w.kode                   │
+  │ LEFT JOIN master_tempat_tinggal t ON a.kode_tempat_tinggal = t.kode     │
+  │ ORDER BY a.id DESC                                                       │
+  └──────────────────────────────────────────────────────────────────────────┘
+
+  Tabel Master (Referensi):
+  ┌────────────────────────────┬────────────┬───────────────┬──────────────────┐
+  │ Tabel                      │ Kolom Kode │ Kolom Nama    │ Deskripsi        │
+  ├────────────────────────────┼────────────┼───────────────┼──────────────────┤
+  │ master_jabatan             │ kode       │ nama_jabatan  │ Jabatan anggota  │
+  │ master_kelompok            │ kode       │ nama_kelompok │ Kelompok usaha   │
+  │ master_wilayah             │ kode       │ nama_wilayah  │ Wilayah kerja    │
+  │ master_tempat_tinggal      │ kode       │ nama_tempat   │ Lokasi tinggal   │
+  └────────────────────────────┴────────────┴───────────────┴──────────────────┘
+
+================================================================================
+6. CETAK KARTU ANGGOTA -- MemberCardPage.jsx
+================================================================================
+
+TUPOKSI:
+  Mencetak Kartu Tanda Anggota (KTA) koperasi secara digital.
+
+Tugas Pokok:
+  1. Menampilkan kartu anggota berbentuk kartu ID dengan data lengkap
+  2. Mengambil data anggota dari MySQL berdasarkan nomor_anggota_string
+  3. Tombol cetak/print kartu
+  4. Bisa diakses langsung dari halaman Members (klik kanan --> Cetak Kartu)
+
+HUBUNGAN DATABASE:
+  MySQL -- "anggota" + JOIN 4 tabel master (sama dengan halaman Members)
+  Endpoint: GET /api/members/:id --> query WHERE nomor_anggota_string = ?
+
+================================================================================
+7. SIMPANAN ANGGOTA -- SwSsPage.jsx (Simpanan Wajib & Sukarela)
+================================================================================
+
+TUPOKSI:
+  Halaman manajemen transaksi simpanan per anggota koperasi
+  (Simpanan Pokok, Wajib, Sukarela).
+
+Tugas Pokok:
+  1. Menampilkan log simpanan seluruh anggota, urut berdasarkan seq
+  2. Filter berdasarkan Tahun, Bulan, dan pencarian (nama/ID/jenis)
+  3. Tambah simpanan baru:
+       - Pilih anggota dari daftar (nama + ID dari MySQL)
+       - Input tanggal, jenis simpanan (pokok/wajib/sukarela), dan nominal
+       - Deteksi duplikat: memberId+date+type+amount yang sama = ditolak
+  4. Edit data simpanan (via double-klik atau klik kanan)
+  5. Hapus simpanan --> repairSequence() dipanggil
+  6. Duplicate entri simpanan
+  7. Export PDF laporan simpanan per periode
+  8. Tanya AI via search bar (tekan Enter)
+
+  Summary yang ditampilkan:
+  - Total Simpanan Wajib  (type = 'wajib')
+  - Total Simpanan Sukarela (type = 'sukarela')
+  - Total Simpanan Pokok  (type = 'pokok')
+  - Grand Total (semua jenis)
+
+HUBUNGAN DATABASE:
+  MongoDB -- Collection: "savings"
+  ┌─────────────────┬────────────┬──────────────────────────────────────────┐
+  │ Field           │ Tipe       │ Keterangan                               │
+  ├─────────────────┼────────────┼──────────────────────────────────────────┤
+  │ _id             │ ObjectId   │ Primary key                              │
+  │ seq             │ Number     │ Nomor urut baris                         │
+  │ memberId        │ String     │ ID anggota (dari MySQL nomor_anggota_string)│
+  │ memberName      │ String     │ Nama anggota (disimpan bersama)          │
+  │ date            │ String     │ Tanggal simpanan (YYYY-MM-DD)            │
+  │ type            │ String     │ pokok / wajib / sukarela                 │
+  │ amount          │ Number     │ Nominal simpanan (Rp)                    │
+  │ total_savings   │ Number     │ Akumulasi simpanan anggota               │
+  └─────────────────┴────────────┴──────────────────────────────────────────┘
+
+  MySQL -- Tabel: "anggota" (untuk dropdown pilih anggota)
+  Query: SELECT nomor_anggota_string, nama_lengkap FROM anggota
+
+  Endpoint kritis -- GET /api/all-savings-report:
+    --> Ambil semua savings dari MongoDB
+    --> Ambil semua anggota dari MySQL
+    --> Gabungkan: savings.memberId = anggota.nomor_anggota_string
+    --> Kembalikan data lengkap dengan memberName
+
+================================================================================
+8. MANAJEMEN AGUNAN & JAMINAN -- AssetsPage.jsx
+================================================================================
+
+TUPOKSI:
+  Halaman pencatatan dan pengelolaan barang jaminan/agunan dari anggota.
+
+Tugas Pokok:
+  1. Registrasi agunan baru (jaminan pinjaman):
+       - Pilih anggota pemilik (dari MySQL)
+       - Pilih tipe: Sertifikat Tanah/Rumah, BPKB Kendaraan,
+         Logam Mulia/Emas, Lainnya
+       - Input nilai pasar dan taksiran sistem
+       - Input biaya admin, bunga (%), dan tenor cicilan (bulan)
+       - Kalkulasi otomatis total penebusan dan cicilan per bulan
+  2. Tampil progress cicilan (progress bar: berapa sudah dibayar)
+  3. Bayar Cicilan (via klik kanan):
+       - Input jumlah uang diterima
+       - Sistem memotong sesuai kewajiban cicilan bulanan
+       - Jika ada kelebihan (susuk) --> otomatis masuk ke Simpanan Sukarela
+  4. Tandai Tertebus (checkbox) --> mencatat tanggal pelunasan
+  5. Sita Jaminan (klik kanan --> Sita):
+       - Hutang dihapuskan, status menjadi "Disita"
+       - Agunan menjadi aset koperasi (bisa dijual di halaman Penjualan)
+  6. Edit data agunan (nilai, biaya, tenor, dll)
+  7. Hapus agunan (hard delete)
+  8. Export PDF laporan agunan per periode
+
+  Rumus Kalkulasi Penebusan:
+    Total Penebusan = Taksiran + Biaya Admin + (Taksiran x Bunga% x Tenor)
+    Cicilan per Bulan = Total Penebusan / Tenor
+
+HUBUNGAN DATABASE:
+  MongoDB -- Collection: "agunan"
+  ┌───────────────────────────┬────────────┬──────────────────────────────┐
+  │ Field                     │ Tipe       │ Keterangan                   │
+  ├───────────────────────────┼────────────┼──────────────────────────────┤
+  │ _id                       │ ObjectId   │ Primary key                  │
+  │ seq                       │ Number     │ Nomor urut                   │
+  │ memberId                  │ String     │ ID anggota dari MySQL        │
+  │ memberName                │ String     │ Nama anggota                 │
+  │ item_name                 │ String     │ Nama barang jaminan          │
+  │ item_type                 │ String     │ Tipe barang                  │
+  │ assetType                 │ String     │ Sertifikat/BPKB/Emas/Lainnya │
+  │ assetValue                │ Number     │ Taksiran sistem (= pinjaman) │
+  │ market_value              │ Number     │ Nilai pasar barang           │
+  │ estimated_value           │ Number     │ Estimasi lainnya             │
+  │ voluntary_savings_value   │ Number     │ Simpanan sukarela terkait    │
+  │ status                    │ String     │ Stored / Tertebus / Disita   │
+  │ received_date             │ String     │ Tanggal terima fisik agunan  │
+  │ application_date          │ String     │ Tanggal pengajuan            │
+  │ description               │ String     │ Deskripsi detail barang      │
+  │ admin_fee                 │ Number     │ Biaya administrasi (Rp)      │
+  │ interest_rate             │ Number     │ Bunga per bulan (%)          │
+  │ installment_count         │ Number     │ Tenor (bulan)                │
+  │ total_paid                │ Number     │ Total sudah dibayar          │
+  │ redemption_date           │ String     │ Tanggal pelunasan            │
+  │ redemption_installment    │ Number     │ Cicilan ke berapa dilunasi   │
+  │ createdAt                 │ Date       │ Auto timestamp               │
+  └───────────────────────────┴────────────┴──────────────────────────────┘
+
+  MySQL -- Tabel: "anggota" (untuk dropdown pilih pemilik agunan)
+
+  Interaksi lintas koleksi saat Bayar Cicilan:
+    POST /api/agunan/payment { agunanId, paymentAmount, paymentDate }
+      --> Hitung cicilan bulanan
+      --> Tambah total_paid di agunan (MongoDB)
+      --> Jika ada susuk (kelebihan)
+            --> POST /api/savings (buat simpanan sukarela baru di MongoDB)
+
+  Interaksi lintas koleksi saat Sita Jaminan:
+    POST /api/agunan/seize { agunanId }
+      --> Update agunan.status = 'Disita' (MongoDB)
+      --> Agunan muncul di halaman Penjualan sebagai "Barang Sitaan"
+
+================================================================================
+9. PENJUALAN UNIT USAHA -- SalesPage.jsx
+================================================================================
+
+TUPOKSI:
+  Halaman pencatatan transaksi penjualan produk/usaha koperasi.
+
+Tugas Pokok:
+  1. Catat transaksi penjualan:
+       - Pilih pembeli: Anggota (dari MySQL) atau Umum (input manual)
+       - Input nama item, qty, harga satuan --> total otomatis
+       - Pilih atribut/kategori produk (multi):
+         Sapi, Daging, Bahan Konsentrat, Pupuk, Obat-obatan, Jasa,
+         + kategori kustom dari database
+       - Khusus: Jual Barang Sitaan (agunan berstatus Disita)
+       - Deteksi duplikat (tanggal+pembeli+item+harga+qty sama)
+  2. Filter berdasarkan tahun, bulan, dan atribut produk
+  3. Edit dan hapus penjualan (via klik kanan)
+  4. Kelola Atribut Produk (tambah/hapus kategori kustom)
+  5. AI Sales Intelligence -- analisis produk terlaris, strategi diskon
+  6. Export PDF Laporan Penjualan (dengan kop surat resmi)
+  7. Statistik: Total Omset per periode
+
+HUBUNGAN DATABASE:
+  MongoDB -- Collection: "sales"
+  ┌─────────────────┬────────────┬──────────────────────────────────────────┐
+  │ Field           │ Tipe       │ Keterangan                               │
+  ├─────────────────┼────────────┼──────────────────────────────────────────┤
+  │ _id             │ ObjectId   │ Primary key                              │
+  │ seq             │ Number     │ Nomor urut                               │
+  │ date            │ String     │ Tanggal penjualan (YYYY-MM-DD)           │
+  │ item_name       │ String     │ Nama barang/produk                       │
+  │ quantity        │ Number     │ Kuantitas                                │
+  │ price           │ Number     │ Harga satuan (Rp)                        │
+  │ discount        │ Number     │ Diskon (Rp), default 0                   │
+  │ total           │ Number     │ Total bayar = qty x price                │
+  │ buyer_name      │ String     │ Nama pembeli (anggota atau umum)         │
+  │ categories      │ [String]   │ Atribut produk (Sapi, Daging, dll)       │
+  └─────────────────┴────────────┴──────────────────────────────────────────┘
+
+  MongoDB -- Collection: "salescategories" (kategori custom penjualan)
+  ┌─────────────────┬────────────┬──────────────────────────────────────────┐
+  │ _id             │ ObjectId   │ Primary key                              │
+  │ name            │ String     │ Nama kategori produk                     │
+  └─────────────────┴────────────┴──────────────────────────────────────────┘
+
+  MySQL -- Tabel: "anggota" (untuk dropdown pilih pembeli anggota)
+  MongoDB -- Collection: "agunan" (untuk jual barang sitaan, filter status='Disita')
+
+================================================================================
+10. PEMBELIAN / STOK -- PurchasePage.jsx
+================================================================================
+
+TUPOKSI:
+  Halaman pencatatan pembelian stok/bahan oleh koperasi.
+
+Tugas Pokok:
+  1. Catat pembelian stok (item, qty, harga, kategori)
+  2. Filter berdasarkan tahun, bulan, dan kategori pembelian
+  3. Edit dan hapus data pembelian
+  4. Kelola atribut/kategori pembelian (custom dari database)
+  5. Export PDF laporan pembelian
+
+HUBUNGAN DATABASE:
+  MongoDB -- Collection: "expenses"
+  ┌─────────────────┬────────────┬──────────────────────────────────────────┐
+  │ Field           │ Tipe       │ Keterangan                               │
+  ├─────────────────┼────────────┼──────────────────────────────────────────┤
+  │ _id             │ ObjectId   │ Primary key                              │
+  │ seq             │ Number     │ Nomor urut                               │
+  │ date            │ String     │ Tanggal beli (YYYY-MM-DD)                │
+  │ category        │ String     │ Kategori pembelian                       │
+  │ item_name       │ String     │ Nama item yang dibeli                    │
+  │ quantity        │ Number     │ Kuantitas                                │
+  │ price           │ Number     │ Harga satuan                             │
+  │ discount        │ Number     │ Diskon                                   │
+  │ amount          │ Number     │ Total = qty x price                      │
+  │ categories      │ [String]   │ Atribut multi-tag                        │
+  │ description     │ String     │ Keterangan tambahan                      │
+  │ ref             │ String     │ Nomor referensi/nota                     │
+  └─────────────────┴────────────┴──────────────────────────────────────────┘
+
+  MongoDB -- Collection: "purchasecategories" (kategori custom pembelian)
+
+================================================================================
+11. BIAYA OPERASIONAL -- OperationalExpensePage.jsx
+================================================================================
+
+TUPOKSI:
+  Halaman pencatatan biaya/beban operasional koperasi
+  (gaji, listrik, transport, ATK, dll).
+
+Tugas Pokok:
+  1. Catat biaya operasional dengan kategori warna berbeda
+  2. Filter berdasarkan tahun, bulan, dan kategori biaya
+  3. Edit dan hapus data biaya
+  4. Kelola kategori biaya (dengan atribut warna hex)
+  5. Ringkasan total pengeluaran per kategori
+  6. Export PDF laporan biaya operasional
+
+HUBUNGAN DATABASE:
+  MongoDB -- Collection: "expenses" (field category membedakan jenis)
+
+  MongoDB -- Collection: "opexpensecategories"
+  ┌─────────────────┬────────────┬──────────────────────────────────────────┐
+  │ Field           │ Tipe       │ Keterangan                               │
+  ├─────────────────┼────────────┼──────────────────────────────────────────┤
+  │ _id             │ ObjectId   │ Primary key                              │
+  │ name            │ String     │ Nama kategori biaya                      │
+  │ color           │ String     │ Kode warna hex (default: '#3498db')      │
+  └─────────────────┴────────────┴──────────────────────────────────────────┘
+
+================================================================================
+12. PHU -- PERHITUNGAN HASIL USAHA -- PhuPage.jsx
+================================================================================
+
+TUPOKSI:
+  Halaman kalkulasi Perhitungan Hasil Usaha (PHU/SHU) --
+  laporan laba/rugi koperasi.
+
+Tugas Pokok:
+  1. Menghitung dan menampilkan:
+       - Total Pendapatan: Penjualan + Pendapatan Lain/Admin
+       - Total Pengeluaran: Biaya Operasional & Stok
+       - Surplus/Defisit: Pendapatan - Pengeluaran
+  2. Filter per tahun dan bulan
+  3. Menampilkan rasio profitabilitas (%)
+  4. Alert merah jika koperasi dalam kondisi Defisit
+  5. Tombol Cetak (print)
+
+  Logika Kalkulasi di Server:
+    GET /api/phu/calculate?year=2023&month=all
+      --> Aggregate transaksi dengan categories mengandung 'Penjualan'/'Pendapatan'
+            --> SUM(debit) = Total Pendapatan
+      --> Aggregate transaksi dengan categories mengandung 'Biaya'
+            --> SUM(credit) = Total Biaya
+      --> Surplus = Total Pendapatan - Total Biaya
+
+HUBUNGAN DATABASE:
+  MongoDB -- Collection: "transactions"
+  Pipeline Aggregasi:
+    Pendapatan: $match { categories: { $in: ['Penjualan','Pendapatan'] } }
+                $group  { total: { $sum: "$debit" } }
+
+    Biaya:      $match { categories: { $in: ['Biaya'] } }
+                $group  { total: { $sum: "$credit" } }
+
+================================================================================
+13. RINCIAN PHU -- PhuListPage.jsx
+================================================================================
+
+TUPOKSI:
+  Menampilkan rincian PHU per bulan dalam satu tabel tahunan yang dapat
+  di-expand untuk melihat detail per bulan.
+
+Tugas Pokok:
+  1. Menampilkan breakdown PHU tiap bulan
+  2. Perbandingan antar bulan (tren pendapatan/pengeluaran)
+  3. Summary tahunan PHU
+
+HUBUNGAN DATABASE:
+  MongoDB -- Collection: "transactions" (sama dengan PhuPage, dipecah per bulan)
+
+================================================================================
+14. LIST SHU -- ShuListPage.jsx
+================================================================================
+
+TUPOKSI:
+  Menampilkan daftar alokasi SHU (Sisa Hasil Usaha) yang sudah dihitung.
+
+Tugas Pokok:
+  1. Menampilkan rincian SHU per pos alokasi
+  2. Menampilkan SHU yang sudah/akan dibagikan ke anggota
+
+HUBUNGAN DATABASE:
+  MongoDB -- Collection: "savings"     (simpanan anggota = dasar SHU Modal)
+  MongoDB -- Collection: "transactions" (transaksi anggota = dasar SHU Usaha)
+
+================================================================================
+15. SMART BAGI HASIL -- SmartBagiHasil.jsx
+================================================================================
+
+TUPOKSI:
+  Halaman kalkulasi pembagian SHU secara otomatis dan adil menggunakan
+  algoritma proporsional berbasis simpanan dan transaksi.
+
+Tugas Pokok:
+  1. Menampilkan ringkasan PHU berjalan (dari /api/phu/calculate)
+  2. Konfigurasi parameter SHU:
+       - Total SHU yang tersedia (Rp) -- otomatis dari surplus PHU
+       - % Jasa Modal (mengikuti pengaturan sistem)
+       - % Jasa Usaha (mengikuti pengaturan sistem)
+  3. Jalankan Kalkulasi Pintar:
+       - SHU Modal: proporsional dengan total simpanan anggota
+       - SHU Usaha: proporsional dengan total transaksi anggota
+  4. Tabel distribusi per anggota:
+       (ID, Nama, Total Simpanan, Total Transaksi, SHU Modal, SHU Usaha,
+        Total SHU)
+  5. Export PDF laporan SHU resmi (dengan kop surat dan format surat resmi)
+
+  Rumus Kalkulasi SHU per Anggota:
+    Pool SHU Modal = totalSHU x jasaModalPercent / 100
+    Pool SHU Usaha = totalSHU x jasaUsahaPercent / 100
+
+    SHU Modal X = (Simpanan X / Total Simpanan Semua) x Pool SHU Modal
+    SHU Usaha X = (Transaksi X / Total Transaksi Semua) x Pool SHU Usaha
+    Total SHU X = SHU Modal X + SHU Usaha X
+
+HUBUNGAN DATABASE:
+  POST /api/calculator/smart-shu-dist:
+    1. MongoDB "savings"      --> aggregate GROUP BY memberId, SUM(amount)
+    2. MongoDB "transactions" --> aggregate GROUP BY memberId, SUM(debit+credit)
+    3. MySQL "anggota"        --> nama lengkap untuk setiap memberId
+    4. Gabungkan --> hitung SHU --> return distribusi
+
+  MongoDB -- Collection: "systemsettings" (konfigurasi SHU):
+  ┌──────────────────────────────────────┬────────┬─────────┬─────────────────┐
+  │ Field                                │ Tipe   │ Default │ Keterangan      │
+  ├──────────────────────────────────────┼────────┼─────────┼─────────────────┤
+  │ shu_config.jasa_modal_percent        │ Number │ 20      │ % jasa modal    │
+  │ shu_config.jasa_usaha_percent        │ Number │ 20      │ % jasa usaha    │
+  │ shu_config.dana_cadangan_percent     │ Number │ 25      │ % dana cadangan │
+  │ shu_config.jasa_pengurus_percent     │ Number │ 15      │ % jasa pengurus │
+  │ shu_config.jasa_karyawan_percent     │ Number │ 5       │ % jasa karyawan │
+  │ shu_config.dana_sosial_percent       │ Number │ 10      │ % dana sosial   │
+  │ shu_config.dana_pendidikan_percent   │ Number │ 5       │ % dana pendidikan│
+  │ shu_config.dana_pembangunan_percent  │ Number │ 5       │ % dana pembangunan│
+  └──────────────────────────────────────┴────────┴─────────┴─────────────────┘
+
+================================================================================
+16. MACHINE LEARNING DASHBOARD -- MLDashboard.jsx
+================================================================================
+
+TUPOKSI:
+  Halaman analitik berbasis Machine Learning untuk prediksi perilaku
+  anggota dan kesehatan koperasi.
+
+Tugas Pokok:
+  1. Churn Prediction (Logistic Regression):
+       - Menghitung risiko anggota berhenti aktif (HIGH/MEDIUM/LOW)
+       - Berdasarkan frekuensi transaksi, saldo simpanan, recency
+  2. Loyalty Score (RFM Analysis):
+       - Tier: PLATINUM / GOLD / SILVER / BRONZE
+       - Skor 0-100 berdasarkan Recency, Frequency, Monetary
+  3. Market Segmentation (K-Means Clustering):
+       - Mengelompokkan anggota ke dalam 4 klaster
+       - Setiap klaster memiliki profil (frequency, value)
+  4. ML Recommendations: Saran aksi spesifik per anggota
+  5. Balance Flow & Forecasting:
+       - Bar chart saldo 6 bulan terakhir
+       - Prediksi 3 bulan ke depan (linear forecasting)
+       - Insight: volatilitas, status STABLE/RISKY
+  6. Retrain Engine -- melatih ulang semua model ML
+  7. Pencarian anggota untuk analisis individual
+
+  API Endpoints ML:
+    POST /api/ml/train                      --> Train semua model + K-Means
+    GET  /api/ml/balance-flow               --> Historis saldo + forecast
+    GET  /api/calculator/churn/:memberId    --> Prediksi churn individual
+    GET  /api/calculator/loyalty/:memberId  --> Loyalty score individual
+    GET  /api/calculator/recommendations/:memberId --> Rekomendasi aksi
+    GET  /api/calculator/fraud-check/:id    --> Deteksi anomali transaksi
+
+HUBUNGAN DATABASE:
+  MySQL -- "anggota"           : Daftar anggota untuk dianalisis
+  MongoDB -- "transactions"    : Hitung RFM (Frequency, Monetary) per anggota
+  MongoDB -- "savings"         : Monetary value simpanan per anggota
+  MongoDB -- "mlknowledges"    : Data training & model ML
+  ┌─────────────────┬────────────┬──────────────────────────────────────────┐
+  │ Field           │ Tipe       │ Keterangan                               │
+  ├─────────────────┼────────────┼──────────────────────────────────────────┤
+  │ memberId        │ String     │ ID anggota                               │
+  │ features        │ Object     │ Fitur RFM: recency, frequency, monetary  │
+  │ labels          │ Object     │ Label historis untuk training            │
+  │ updatedAt       │ Date       │ Waktu update terakhir                    │
+  └─────────────────┴────────────┴──────────────────────────────────────────┘
+
+================================================================================
+17. PENGATURAN KOP SURAT -- HeaderSettingsPage.jsx
+================================================================================
+
+TUPOKSI:
+  Halaman konfigurasi identitas resmi koperasi yang digunakan di semua
+  dokumen/PDF yang dicetak.
+
+Tugas Pokok:
+  1. Upload dan simpan logo koperasi (Base64, kiri atas PDF)
+  2. Upload dan simpan logo KPT (Base64, kanan atas PDF)
+  3. Edit baris teks kop surat (nama, badan hukum, alamat, HP, website)
+  4. Edit footer text dokumen
+  5. Set tahun aktif sistem
+  6. Konfigurasi persentase alokasi SHU (8 komponen)
+
+HUBUNGAN DATABASE:
+  MongoDB -- Collection: "systemsettings" (singleton -- satu dokumen saja)
+  ┌──────────────────┬────────────┬──────────────────────────────────────────┐
+  │ Field            │ Tipe       │ Keterangan                               │
+  ├──────────────────┼────────────┼──────────────────────────────────────────┤
+  │ _id              │ ObjectId   │ Primary key (singleton)                  │
+  │ logo_koperasi    │ String     │ Base64 PNG logo koperasi                 │
+  │ logo_kpt         │ String     │ Base64 PNG logo KPT                      │
+  │ header_lines     │ [String]   │ Array baris kop surat (6 baris default)  │
+  │ footer_text      │ String     │ Footer dokumen PDF                       │
+  │ shu_config       │ Object     │ 8 persentase SHU                         │
+  │ active_year      │ String     │ Tahun buku aktif                         │
+  └──────────────────┴────────────┴──────────────────────────────────────────┘
+
+================================================================================
+18. MASTER MANAGEMENT -- MasterManagement.jsx
+================================================================================
+
+TUPOKSI:
+  Halaman CRUD untuk data referensi/master yang digunakan dalam
+  klasifikasi anggota.
+
+Tugas Pokok:
+  1. Kelola Jabatan   (tambah, edit, hapus jabatan anggota)
+  2. Kelola Kelompok  (tambah, edit, hapus kelompok ternak/usaha)
+  3. Kelola Wilayah   (tambah, edit, hapus wilayah kerja)
+  4. Kelola Tempat Tinggal (tambah, edit, hapus lokasi)
+
+HUBUNGAN DATABASE:
+  MySQL -- Database: "kpt_cooperative"
+  Tabel: master_jabatan, master_kelompok, master_wilayah, master_tempat_tinggal
+
+  Contoh operasi:
+    INSERT INTO master_jabatan (kode, nama_jabatan) VALUES ('05', 'Pengawas')
+    UPDATE master_wilayah SET nama_wilayah = 'Wilayah Barat' WHERE kode = '03'
+    DELETE FROM master_kelompok WHERE kode = '07'
+
+================================================================================
+19. PIUTANG -- PiutangPage.jsx
+================================================================================
+
+TUPOKSI:
+  Halaman manajemen piutang anggota kepada koperasi.
+
+Tugas Pokok:
+  1. Mencatat piutang yang belum dilunasi anggota
+  2. Melacak status pelunasan piutang
+  3. Menampilkan daftar piutang outstanding
+
+HUBUNGAN DATABASE:
+  MongoDB -- Collection: "transactions"
+  Filter: categories mengandung 'Piutang'
+  Atau koleksi piutang tersendiri (tergantung implementasi aktif)
+
+================================================================================
+RINGKASAN PETA DATABASE SISTEM
+================================================================================
+
+MongoDB Collections (Data Operasional):
+  ┌──────────────────────────┬─────────────────────────────────────────────┐
+  │ Collection               │ Digunakan di Halaman                        │
+  ├──────────────────────────┼─────────────────────────────────────────────┤
+  │ transactions             │ Buku Kas, Dashboard, PHU, ML, Rekap Bulanan │
+  │ savings                  │ Simpanan, Smart Bagi Hasil, ML, Dashboard   │
+  │ agunan                   │ Agunan, Penjualan (barang sitaan)           │
+  │ sales                    │ Penjualan                                   │
+  │ expenses                 │ Pembelian, Biaya Operasional                │
+  │ salescategories          │ Penjualan (atribut produk)                  │
+  │ purchasecategories       │ Pembelian (atribut stok)                    │
+  │ opexpensecategories      │ Biaya Operasional (warna kategori)          │
+  │ systemsettings           │ Pengaturan Kop, Smart Bagi Hasil            │
+  │ mlknowledges             │ ML Dashboard                                │
+  │ chathistories            │ Help Center / AI History                    │
+  └──────────────────────────┴─────────────────────────────────────────────┘
+
+MySQL Tables -- "kpt_cooperative" (Data Master Keanggotaan):
+  ┌──────────────────────────┬─────────────────────────────────────────────┐
+  │ Tabel                    │ Digunakan di Halaman                        │
+  ├──────────────────────────┼─────────────────────────────────────────────┤
+  │ anggota                  │ Members, Cetak Kartu, Simpanan, Agunan,     │
+  │                          │ Penjualan, Smart Bagi Hasil, ML             │
+  │ master_jabatan           │ Members, Master Management                  │
+  │ master_kelompok          │ Members, Master Management                  │
+  │ master_wilayah           │ Members, Master Management                  │
+  │ master_tempat_tinggal    │ Members, Master Management                  │
+  └──────────────────────────┴─────────────────────────────────────────────┘
+
+Relasi Lintas Database (MongoDB <--> MySQL):
+  MongoDB savings.memberId       <--> MySQL anggota.nomor_anggota_string
+  MongoDB agunan.memberId        <--> MySQL anggota.nomor_anggota_string
+  MongoDB transactions.memberId  <--> MySQL anggota.nomor_anggota_string
+  MongoDB sales.buyer_name       <--> MySQL anggota.nama_lengkap (opsional)
+
+Pola JOIN di Server (gabungkan di memory aplikasi):
+  // Server mengambil dari kedua database lalu menggabungkan:
+  const savings = await Savings.find()               // MongoDB
+  const [members] = await dbPool.query(sql)           // MySQL
+  const memberMap = {}
+  members.forEach(m =>
+    memberMap[m.nomor_anggota_string] = m.nama_lengkap
+  )
+  const enriched = savings.map(s => ({
+    ...s,
+    memberName: memberMap[s.memberId] || 'Unknown'
+  }))
+
+================================================================================
+  Dokumen ini dibuat berdasarkan analisis kode sumber KPT Smart System
+  Tanggal: 2026-05-31
+  Sistem: KPT Maju Sejahtera Integrated Smart System
+================================================================================

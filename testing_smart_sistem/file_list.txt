@@ -1,0 +1,9 @@
+D:\testing_smart_sistem\testing_smart_sistem\PANDUAN_HAPUS_DATA_LENGKAP.txt
+D:\testing_smart_sistem\testing_smart_sistem\STATUS_DATABASE_PENGHAPUSAN.txt
+D:\testing_smart_sistem\testing_smart_sistem\CEKLIS_SESI_TESTING.md
+D:\testing_smart_sistem\testing_smart_sistem\DRAFT_PENJELASAN_DOSEN.md
+D:\testing_smart_sistem\testing_smart_sistem\FILE_TERPAKAI.md
+D:\testing_smart_sistem\testing_smart_sistem\PANDUAN_TESTING.md
+D:\testing_smart_sistem\testing_smart_sistem\client\README.md
+D:\testing_smart_sistem\testing_smart_sistem\server\excel_analysis.txt
+D:\testing_smart_sistem\testing_smart_sistem\server\server_log.txt

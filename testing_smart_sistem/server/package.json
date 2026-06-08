@@ -1,0 +1,38 @@
+{
+  "name": "kpt-smart-system-server",
+  "version": "2.0.0",
+  "description": "KPT Smart System - Enhanced Financial Management with AI",
+  "main": "index_enhanced.js",
+  "scripts": {
+    "start": "node index_enhanced.js",
+    "dev": "node index_enhanced.js",
+    "legacy": "node index.js",
+    "cleanup": "node cleanup_database.js",
+    "cleanup-smart": "node cleanup_smart.js",
+    "import": "node smart_excel_import.js",
+    "setup": "npm run cleanup-smart && npm run import",
+    "setup-full": "npm run cleanup && npm run import",
+    "setup-smart": "npm run cleanup-smart && npm run import",
+    "train-ml": "node train_ml.js",
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "keywords": [
+    "koperasi",
+    "financial",
+    "ai",
+    "smart-system"
+  ],
+  "author": "Antigravity AI",
+  "license": "ISC",
+  "dependencies": {
+    "body-parser": "^2.2.2",
+    "cors": "^2.8.6",
+    "dotenv": "^17.2.3",
+    "express": "^5.2.1",
+    "mongoose": "^9.1.5",
+    "mysql2": "^3.16.2",
+    "openai": "^6.16.0",
+    "pdfkit": "^0.15.2",
+    "xlsx": "^0.18.5"
+  }
+}

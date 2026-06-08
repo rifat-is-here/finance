@@ -1,0 +1,254 @@
+/* Member Card Page Styles */
+.member-card-container {
+    padding: 2rem;
+    min-height: 100vh;
+}
+
+.card-header {
+    margin-bottom: 2rem;
+}
+
+.member-select-item:hover {
+    transform: translateX(5px);
+    box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+}
+
+.member-select-item.active {
+    border-color: var(--primary-light) !important;
+}
+
+/* Printable Member ID Card */
+.member-id-card {
+    width: 85.6mm;
+    height: 53.98mm;
+    margin: 0 auto; /* Removed top margin for print */
+    position: relative;
+}
+
+.card-front {
+    width: 100%;
+    height: 100%;
+    position: relative;
+    background: #1e293b;
+    border-radius: 12px;
+    overflow: hidden;
+    color: white;
+    border: 1px solid rgba(255,255,255,0.1);
+}
+
+.card-accent-blobs {
+    position: absolute;
+    width: 100%;
+    height: 100%;
+    background: 
+        radial-gradient(circle at -10% -10%, #3b82f6 0%, transparent 60%),
+        radial-gradient(circle at 110% 110%, #8b5cf6 0%, transparent 60%);
+    opacity: 0.3;
+    z-index: 0;
+}
+
+.card-content {
+    position: relative;
+    z-index: 1;
+    padding: 12px;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+}
+
+.card-header-main {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 12px;
+    border-bottom: 1.5px solid rgba(255,255,255,0.2);
+    padding-bottom: 8px;
+}
+
+.logo-box {
+    width: 40px;
+    height: 40px;
+    background: white;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.5rem;
+}
+
+.org-title {
+    font-size: 0.75rem;
+    font-weight: 900;
+    line-height: 1;
+    letter-spacing: 0.5px;
+}
+
+.org-subtitle {
+    font-size: 0.55rem;
+    color: #60a5fa;
+    font-weight: 600;
+}
+
+.card-body-main {
+    display: grid;
+    grid-template-columns: 80px 1fr;
+    gap: 15px;
+    flex: 1;
+}
+
+.card-photo-wrapper {
+    width: 80px;
+    height: 95px;
+    background: #f8fafc;
+    border-radius: 6px;
+    padding: 3px;
+    box-shadow: 0 4px 10px rgba(0,0,0,0.2);
+}
+
+.member-photo-actual {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    border-radius: 4px;
+}
+
+.photo-placeholder-print {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #e2e8f0;
+    color: #94a3b8;
+    font-size: 2.5rem;
+}
+
+.card-info-print {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.info-item {
+    display: flex;
+    flex-direction: column;
+}
+
+.i-label {
+    font-size: 0.45rem;
+    font-weight: 700;
+    color: #60a5fa;
+    line-height: 1;
+    margin-bottom: 1px;
+}
+
+.i-value {
+    font-size: 0.7rem;
+    font-weight: 700;
+    color: white;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.i-value.highlight {
+    font-family: 'Courier New', Courier, monospace;
+    font-size: 0.85rem;
+    color: #f59e0b;
+}
+
+.card-footer-print {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    margin-top: auto;
+}
+
+.qr-box {
+    width: 42px;
+    height: 42px;
+    background: white;
+    border-radius: 4px;
+    padding: 2px;
+}
+
+.validity-box {
+    text-align: right;
+}
+
+.v-label {
+    display: block;
+    font-size: 0.45rem;
+    opacity: 0.7;
+}
+
+.v-value {
+    font-size: 0.6rem;
+    font-weight: bold;
+}
+
+.official-stamp {
+    position: absolute;
+    right: 70px;
+    bottom: 5px;
+}
+
+.stamp-circle {
+    width:45px;
+    height:45px;
+    border: 1.5px dashed rgba(255,255,255,0.2);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.4rem;
+    font-weight: bold;
+    transform: rotate(-15deg);
+    color: rgba(255,255,255,0.3);
+}
+
+/* Print Area */
+.print-area {
+    display: none;
+}
+
+@media print {
+    @page {
+        size: A4 landscape;
+        margin: 10mm;
+    }
+
+    .no-print {
+        display: none !important;
+    }
+
+    .print-area {
+        display: flex !important;
+        align-items: center;
+        justify-content: center;
+        width: 100%;
+        height: 100vh;
+        background: white !important;
+    }
+
+    body {
+        margin: 0;
+        background: white !important;
+        color: black !important;
+    }
+
+    .member-id-card {
+        margin: 0;
+        box-shadow: none !important;
+        border: none !important;
+        /* Force color printing */
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+    }
+
+    .card-front {
+        border: 1px solid #ddd !important;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+    }
+}

@@ -1,0 +1,10 @@
+const xlsx = require('xlsx');
+const excelPath = 'd:/testing_smart_sistem/1A. Laporan keuangan 2023 c.xlsx';
+const workbook = xlsx.readFile(excelPath);
+const sheet = workbook.Sheets['Buku Kas Harian'];
+const data = xlsx.utils.sheet_to_json(sheet, { header: 1 });
+const row = data[5];
+row.forEach((cell, i) => console.log(`${i}: ${cell}`));
+const drow = data[9];
+console.log('--- Data Row 9 ---');
+drow.forEach((cell, i) => console.log(`${i}: ${cell}`));

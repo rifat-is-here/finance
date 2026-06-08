@@ -1,0 +1,131 @@
+=============================================================================
+PULSA (PENGUJIAN UI LENGKAP & SISTEMATIS) - "THE 19 PAGES ULTIMATE GUIDE"
+=============================================================================
+Anda menginginkan pengujian yang MURNI SELENGKAP-LENGKAPNYA halaman demi halaman.
+Panduan di bawah ini sudah distrukturisasi dari sudut pandang Dosen Penguji 
+atau QA (Quality Assurance) profesional. 
+
+Kita akan melakukan Uji Coba dari posisi Angka Rp 0 (Aplikasi Kosong).
+Ikuti dengan SULIT, TELITI, dan BERURUTAN! Jangan pernah menskip salah satu page.
+
+-----------------------------------------------------------------------------
+⚙️ FASE 1: PERSIAPAN MESIN & CONFIG (WAJIB PERTAMA)
+-----------------------------------------------------------------------------
+1. PAGE: PENGATURAN KOP (Header Settings)
+   - Skenario Uji : Buka halaman ini. Ketikkan nama koperasi Anda (KPT Maju Sejahtera). Konfirmasi kolom "Jasa Modal" % + "Jasa Usaha" %, dsb. Pastikan jika dijumlah semuanya sama dengan 100%. 
+   - Hasil Lulus  : Saat menekan tombol SIMPAN (Save), tidak ada muncul error Merah dan logo berhasil diupload ke MongoDB (`systemsettings`). Data percentase ini sangat krusial nanti untuk perhitungan pembagian laba di akhir fase.
+
+2. PAGE: MASTER (Master Management)
+   - Skenario Uji : Buka "Master". Kita butuh pondasi biodata orang. 
+     • Tab Jabatan: Input "Ketua" > Simpan.
+     • Tab Kelompok: Input "A1" > Simpan.
+     • Tab Wilayah: Input "Desa Sukamaju" > Simpan.
+   - Hasil Lulus  : Data berhasil masuk ke MySQL dan terlihat di tabel bawah layar. Tanpa Fase 1 ini, Phase 2 akan meledak!
+
+-----------------------------------------------------------------------------
+👤 FASE 2: MEMBUAT "DUMMY SUBJECT" (SI ANGGOTA)
+-----------------------------------------------------------------------------
+3. PAGE: MEMBERS (Data Anggota)
+   - Skenario Uji : Buka "Members". Tekan "Tambah Anggota". Hebatnya, dropdown Jabatan dan Wilayah sudah terisi otomatis karena Anda lulus Fase 1. Isi NIK "320xxx", Nama: "Bapak Sule", No. HP "081". Klik Simpan.
+   - Hasil Lulus  : Tabel menampilkan 1 baris atas nama Sule. PENTING: Sistem telah memberikan Sule ID/NUK. Ini menjadi nyawa uangnya.
+
+4. PAGE: CETAK KARTU (Member Card)
+   - Skenario Uji : Buka halamannya, ketik "Sule" di kolom Dropdown pencarian kartu.
+   - Hasil Lulus  : Tampil id card virtual rapi. Tekan "Cetak", mesin browser (PDF) akan terbuka mulus.  
+
+-----------------------------------------------------------------------------
+💰 FASE 3: MODAL PERTAMA KOPERASI (JANTUNG ML & KAS)
+-----------------------------------------------------------------------------
+Koperasi belum punya uang! Mari kita setori.
+5. PAGE: BUKU KAS (Paling Kritikal!)
+   - Skenario Uji : Buka "Buku Kas". Klik Transaksi Baru.
+     • Tanggal: Pilih hari ini.
+     • Identitas Anggota: PIlih Dropdown nama "Bapak Sule".
+     • Keterangan: "Modal Awal Koperasi / Tabungan Pokok"
+     • Debit (Uang Masuk): Ketik angka besar, misal **Rp 100.000.000** (Seratus Juta).
+   - Hasil Lulus  : Angka di paling atas (Saldo) melonjak jadi Rp 100 Jt. Dari satu klik ini, algoritma Machine Learning K-Means ikut mendeteksi bahwa Sule itu "Orang Kaya Raya".
+
+6. PAGE: SIMPANAN (Member Savings Matrix)
+   - Skenario Uji : Anda Buka Simpanan. Cari nama Sule.
+   - Hasil Lulus  : Tanpa perlu mengetik apapun, tabel simpanan Sule ajaibnya langsung otomatis mencatat Rp 100.000.000 hasil tabungannya dari Buku Kas tadi. Jika kosong, berarti Relasi kode Anda Patah!
+
+7. PAGE: REKAP BULANAN
+   - Skenario Uji : Pilih filter "Bulan Ini" dan "Tahun Ini".
+   - Hasil Lulus  : Setoran 100 Juta dari Sule muncul. Apabila tombol "Print to PDF" ditekan kuat, layout dokumen putihnya memakai logo kop dari hasil pengaturan Fase 1 (Header Settings).
+
+8. PAGE: CARI ATRIBUT
+   - Skenario Uji : Coba iseng ketikkan kata "Modal" di pencarian. 
+   - Hasil Lulus  : Mesin akan menyorot riwayat 100 Juta milik Bapak Sule karena keterangannya nyangkut dengan kata-kata tersebut.
+
+-----------------------------------------------------------------------------
+🛒 FASE 4: SIMULASI DAGANG TOKO & LOGISTIK
+-----------------------------------------------------------------------------
+Koperasi punya modal 100 Jt. Mari kita jualan.
+9. PAGE: PENJUALAN (Sales)
+   - Skenario Uji : Tambah data. Jual "Pakan Ternak" seharga Rp 5.000.000 tunai ke Pelanggan luar.
+   - Hasil Lulus  : Sistem mencatat. Pemasukan Koperasi kini Rp 105 Juta secara abstrak. (Kita asumsikan untung murni belum dikurangi beban modal, demi testing gampang).
+
+10. PAGE: BELANJA (Purchase / Barang Masuk)
+    - Skenario Uji : Koperasi juga harus restok beras/bibit sapi seharga Rp 2.000.000.
+    - Hasil Lulus  : Tercatat pengeluaran uang usaha Rp 2.000.000.
+
+11. PAGE: BIAYA (Operational Expenses)
+    - Skenario Uji : Tapi koperasi juga bayar listrik, WiFi, dan Gaji Satpam bulan ini sebesar Rp 1.000.000. Catat di halaman ini!
+    - Hasil Lulus  : Saldo pengeluaran statis (rugi rutin) tercatat di database Mongo `expenses`.
+
+12 & 13. PAGE: AGUNAN & PIUTANG
+    - Skenario Uji : Buka Piutang. Catat bahwa "Sule" juga minjam sapi/meminjam uang Rp 5 Juta. Buka Agunan dan jaminkan sertifikatnya di sistem.
+    - Hasil Lulus  : Sistem terrecord rapi tanpa menabrak halaman transaksi Buku Kas utama.
+
+-----------------------------------------------------------------------------
+⚖️ FASE 5: "MOMENT-OF-TRUTH" AKUNTANSI (PENGHITUNG KESULITAN TINGGI)
+-----------------------------------------------------------------------------
+Di sini dosen biasa mengecek "Kesehatan Kalkulus" mesin Anda!
+14. PAGE: PHU (Perhitungan Hasil Usaha / Laba Rugi)
+    - Skenario Uji : Langsung Cuma buka menu ini, jangan diapa-apain. Aplikasi HARUS men-load matematika ghaibnya sendiri.
+    - Hasil Lulus  : Tulisan di layar harusnya langsung berhitung tanpa nanya: 
+      • Penjualan Total (Dari Menu 9) = Rp 5.000.000
+      • Dikerok (Dikurangi) Beban Belanja (Menu 10) = -Rp 2.000.000
+      • Dikerok Gaji & Listrik (Menu 11) = -Rp 1.000.000
+      • HASIL AKHIR SURPLUS / LABA (UNTUNG) = Rp 2.000.000 !!
+      *(Jika hitungan ini tepat, Akuntansi Anda dinilai Sehat Sempurna).*
+
+15. PAGE: RINCIAN PHU
+    - Skenario Uji : Cek sekadar table breakdown rincian detail dari matematika di poin 14.
+
+-----------------------------------------------------------------------------
+🏆 FASE 6: CERUN BERKUMPUL, DIVIDEN (SHU) DAN AI DASHBOARD
+-----------------------------------------------------------------------------
+Bulan akhir tahun telah tiba.
+16. PAGE: SMART BAGI HASIL (Pembagian Dividen / SHU)
+    - Skenario Uji : Buka halaman "Smart Bagi Hasil". Tekan tombol hijau "CALCULATE/GENERATE". 
+    - Hasil Lulus  : Aplikasi secara cerdas mengambil laba "Rp 2.000.000" milik (Fase 5) ... lalu membuka bocoran rumus 20% Jasa Modal milik (Fase 1) ... dan dia sadar bahwa "Bapak Sule" adalah penyumbang 100 Juta (Fase 3). Alhasil:
+      Aplikasi akan mengguyur / mentransfer bagian sekian ratus ribu otomatis langsung ke rekening kas "Bapak Sule". Seluruh tabel terisi cantik proporsinya! Tidak boleh terjadi Error `Undefined / Blank putih`.
+
+17. PAGE: LIST SHU 
+    - Skenario Uji : Cek apakah tabel dari menu SHU kalkulator tadi berhasil dirapikan untuk mode Cetak Kertas/Print bagi rapat pemodal. Lulus jika Layoutnya rapih.
+
+18. PAGE: Dapur ML (Machine Learning Dashboard)
+    - Skenario Uji : Masuk ke halaman ini pamerkan ke penguji.
+    - Hasil Lulus  : 
+      • Grafik Titik "K-Means Clustering" akan menunjuk Bapak Sule sebagai Tier "PLATINUM". 
+      • Label Churn "Aman" di grafik Sigmoid (karena dia baru setor bulan ini/Recency rendah). 
+      • AI Chat "MAIA bot" siap ditanya-tanya (Fuzzy logic test aman).
+
+19. PAGE: DASHBOARD (Grand Terminal Utama UI)
+    - Skenario Uji : Kembali ke halaman Awal *Welcome Screen*. Tekan tombol melayang "Jalankan Analisis Bot Generative". 
+    - Hasil Lulus  : Anda dipaparkan summary/Ringkasan bahwa Koperasi memiliki dana Rp 100 Jt dari Kas, dan Laba Usaha 2 Juta di bulan ini dalam wujud Chat/Pop Up Suara Naratif yang berotak pintar. Bar Graph total simpanan menyentuh ceiling tertinggi 100 Jt rupiah ter_render_ gagah.
+
+
+=============================================================================
+PENGUBAHAN (INJEKSI MANUAL) TANPA MELALUI KE-19 UI INI (CARA DEVELOPER)
+=============================================================================
+Apabila Anda MALAS menekan klik demi klik di UI dan ingin tembak/injeksi data langsung ke Database GUI (Lewat XAMPP phpMyAdmin & MongoDB Compass):
+
+[JALUR MYSQL]: Anda harus injeksi tabel `master_jabatan`, `wilayah`, `kelompok`, `tempat_tinggal` (Isi salah-satu saja seadanya). Lalu klik insert pada `anggota`, isi lengkap KTP, lalu Simpan. **Copy Kode `nomor_anggota_string`** yang ter_generate_.
+
+[JALUR MONGODB]: Buka MongoDB compass. Masuk `transactions` > Insert JSON Document baru. Anda WAJIB mendaftarkan "Sule Setor Rp 10 Juta", syarat sahnya adalah nilai objek `"memberId"` nya Harus PERSIS dengan nomor panjang (`nomor_anggota_string`) milik si Sule (Paste-kan). 
+
+Bila "MemberId" tersebut Typo/Ngaco beda Sebutir Karakter pun saat diinject ke mongoDB, Anda akan menyebabkan **Ledakan/Patah Fatal Logika pada Fase Belajar AI K-Means MAIA secara berdarah (Karena tidak mendeteksi relasinya)**! Tabel lain (seperti `sales`, `expenses`) yang merupakan tabel merdeka, boleh Anda insert dan hancurkan barbar sesuka perut Anda tanpa efek kerusakan ke AI. Catatan: JANGAN PERNAH menyuntik atau mematikan koleksi `mlknowledges` karena AI selalu menulis JSON-nya secara otonom/Mandiri!! 
+
+(Akhir Dari SOP).

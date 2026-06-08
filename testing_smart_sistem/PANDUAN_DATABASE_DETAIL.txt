@@ -1,0 +1,133 @@
+=============================================================================
+DOKUMENTASI DETAIL DATABASE & TUPOKSI KPT SMART SISTEM (HYBRID)
+=============================================================================
+Dokumen ini menjelaskan secara teknis dan mendetail letak, koneksi, serta
+Tugas Pokok dan Fungsi (TUPOKSI) dari setiap tabel dan atribut (kolom) di
+dalam 2 mesin database yang menopang berdirinya aplikasi KPT Smart Sistem.
+
+Disertai PANDUAN PENGHAPUSAN AMAN agar Anda tahu urutan relasinya 
+dan terhindar dari merusak sumber belajar AI/Machine Learning.
+
+=============================================================================
+BAGIAN 1: DATABASE MYSQL (VIA XAMPP)
+TUPOKSI UTAMA: Menyimpan Master Data Identitas Fundamental (Relasional kaku).
+=============================================================================
+--- KONEKSI & ALAMAT ---
+✓ Host (Alamat)      : localhost
+✓ Port               : 3306 (Default XAMPP)
+✓ User Database      : root
+✓ Password           : [Kosong atau '']
+✓ Nama Database      : kpt_cooperative
+
+--- DAFTAR TABEL & ATRIBUT ---
+
+1. Tabel: `anggota` (Master Tabel Anggota)
+   TUPOKSI: Menyimpan keseluruhan pondasi biodata anggota tempat sistem ML (Machine Learning) bertumpu. Seluruh transaksi wajib merujuk ke ID dari tabel ini.
+   - Status Keterhubungan (Relasi): 
+     Berkaitan sangat erat/mengikat ke atribut `memberId` di SEMUA tabel/collection MongoDB (Transaksi, Simpanan, Agunan, ML).
+   - STATUS AMAN DIHAPUS: ❌ TIDAK AMAN 
+     (Jika dihapus, ML kehilangan "Subyek" sehingga data transaksi jadi data hantu. AI/ML akan error memprediksi).
+
+   Atribut (Kolom):
+   - id                     (INT, Auto Increment) -> Penanda baris.
+   - kode_jabatan           (CHAR 2) -> Relasi ke tabel jabatan.
+   - kode_kelompok          (CHAR 2) -> Relasi ke tabel kelompok.
+   - kode_wilayah           (CHAR 2) -> Relasi ke tabel wilayah.
+   - kode_tempat_tinggal    (CHAR 2) -> Relasi ke tempat tinggal.
+   - nomor_urut             (INT) -> Nomor urut pendaftaran.
+   - nomor_anggota_string   (CHAR 11) -> NUK (Nomor Urut Koperasi) gabungan/Generate otomatis.
+   - nama_lengkap           (VARCHAR) -> Nama asli orang.
+   - nik                    (VARCHAR) -> KTP.
+   - nomor_telepon          (VARCHAR) -> WA/HP.
+   - alamat                 (TEXT) -> Alamat jalan.
+
+2. Tabel-Tabel Referensi (Master Data)
+   TUPOKSI: Menyimpan nama kategori (dropdown identitas) agar tidak ada typpo. Mengikat erat relasinya ke tabel `anggota`.
+   - STATUS AMAN DIHAPUS: ❌ TIDAK AMAN (Dilarang dihapus, merusak registrasi anggota).
+   
+   - `master_jabatan`        (Atribut: kode, nama_jabatan)
+   - `master_kelompok`       (Atribut: kode, nama_kelompok)
+   - `master_wilayah`        (Atribut: kode, nama_wilayah)
+   - `master_tempat_tinggal` (Atribut: kode, nama_tempat)
+
+
+=============================================================================
+BAGIAN 2: DATABASE MONGODB (VIA MONGODB COMPASS)
+TUPOKSI UTAMA: Menampung Big Data, Transaksi Dinamis harian, dan Memori AI.
+=============================================================================
+--- KONEKSI & ALAMAT ---
+✓ Connection String  : mongodb://localhost:27017/kpt_smart
+✓ Host & Port        : localhost:27017
+✓ Nama Database      : kpt_smart
+
+--- DAFTAR KOLEKSI (DOCUMENT) & ATRIBUT ---
+
+1. Koleksi: `transactions`
+   TUPOKSI: "Buku Kas Harian". Mencatat aliran keluar masuk semua uang. Sumber makanan utama/pola belajar algoritma Machine Learning.
+   - Keterhubungan (Relasi): 
+     Memeberikan input Frequency dan Recency (RFM) ke algoritma mesin ML_Engine untuk dimasukan ke tabel `mlknowledges`. Mengambil identitas dari `anggota` MySQL.
+   - STATUS AMAN DIHAPUS: ❌ SANGAT TIDAK AMAN 
+     (Menghapus ini membuat AI/ML hilang "Sumber Data Belajar". AI tidak bisa memprediksi Churn).
+   
+   Atribut: 
+   - seq, date, description, debit, credit, balance, memberId, categories.
+
+2. Koleksi: `savings`
+   TUPOKSI: Rekapan mutasi khusus Tabungan Wajib/Pokok/Sukarela Anggota. 
+   - Keterhubungan (Relasi): Basis algoritma ML untuk menilai sub-variabel "Monetary Score / Kekayaan/Loyalitas Anggota".
+   - STATUS AMAN DIHAPUS: ⚠️ HATI-HATI (Hanya hapus jika mereset aplikasi dari nol).
+   
+   Atribut: 
+   - seq, memberId, memberName, date, type (Jenis Simpanan), amount, total_savings.
+
+3. Koleksi: `mlknowledges`
+   TUPOKSI: INI ADALAH "OTAK BUATAN" KOPERASI. Menyimpan memori/hasil olah pikir Machine Learning untuk memprediksi perilaku anggota (Loyalty & Churn).
+   - Keterhubungan (Relasi): Hasil pengolahan (Output) murni dari `transactions` dan `savings`.
+   - STATUS AMAN DIHAPUS: ⚠️ AMAN JIKA `transactions` JUGA DIHAPUS 
+     (Jika Anda ingin refresh otak AI layaknya bayi baru lahir, Anda boleh menghapusnya. Machine Learning secara otomatis akan merajut kembali tabel ini pelan-pelan begitu ada 1 transaksi).
+
+   Atribut:
+   - (Key): memberId, memberName
+   - (Variabel Belajar): total_savings, avg_deposit, max_deposit, wallet_share_ratio, txn_count, consistency_score, days_since_last_txn, active_months, region_code...
+   - (Variabel Hasil): risk_category (High/Low Churn), loyalty_tier (Platinum/Gold), recommended_product.
+
+4. Koleksi: `agunans`
+   TUPOKSI: Halaman manajemen aset cicilan hutang dan penjaminan.
+   - Keterhubungan (Relasi): Bebas hambatan, AI saat ini belum menjadikan tagihan hutang sebagai prioritas utama kalkulasi.
+   - STATUS AMAN DIHAPUS: ✅ AMAN.
+   
+   Atribut:
+   - seq, memberId, memberName, item_name, assetValue, estimated_value, status, admin_fee, interest_rate, installment_count, total_paid.
+
+5. Koleksi: `sales` & `expenses`
+   TUPOKSI: Mencatat aktivitas jual beli unit usaha toko/koperasi dan biaya alat tulis kantor. 
+   - Keterhubungan (Relasi): Diperlukan HANYA untuk menghitung keuntungan Sisa Hasil Usaha (SHU) akhir tahun. Tidak dilirik sedikitpun oleh model ML.
+   - STATUS AMAN DIHAPUS: ✅ AMAN. 
+     (Kalau mau bersihkan halaman Toko & Penjualan dari dummy, silakan hapus).
+
+   Atribut Sales: seq, date, item_name, quantity, price, discount, total, buyer_name.
+   Atribut Expenses: seq, date, category, item_name, quantity, price, amount, row_color.
+
+6. Koleksi: `chathistories`
+   TUPOKSI: Memori Chat AI. Ingatan obrolan text antara user dan bot kepintaran kognisi "MAIA".
+   - Keterhubungan (Relasi): Mutlak independen. 
+   - STATUS AMAN DIHAPUS: ✅ SANGAT AMAN (Tidak ubahnya layaknya clear history WhatsApp).
+   
+   Atribut:
+   - timestamp, role, content (Teks ketikan), userId, context.
+
+7. Koleksi: `systemsettings`
+   TUPOKSI: Menjaga konfigurasi hak cipta dan rumus algoritma murni kodi bagi hasil.
+   - Keterhubungan (Relasi): Memberikan nilai pengali saat membuahkan pembagian porsi dividen (SHU).
+   - STATUS AMAN DIHAPUS: ❌ TIDAK AMAN (Download PDF berpotensi Error/Rusak).
+
+   Atribut:
+   - logo_koperasi, logo_kpt, header_lines, footer_text (Berupa Base64 Gambar Kop Surat).
+   - shu_config (Berisi setara parameter: jasa_modal_percent, jasa_usaha_percent).
+
+8. Koleksi Tambahan: `salescategories`, `opexpensecategories`, dll.
+   TUPOKSI: Penyedia list Dropdown nama-nama kategori (Misal: Uang Muka, Belanja Barang).
+   - STATUS AMAN DIHAPUS: ✅ AMAN.
+   
+   Atribut:
+   - name, color (Khusus OpExpense)
